@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Ruraliza</title>
+  <!-- React + Babel via CDN -->
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0; padding: 0;
+      background: #f9f9f9;
+    }
+    header {
+      background: #2a7d2e; color: white; padding: 1rem; text-align: center;
+    }
+    nav button {
+      margin: 0.5rem;
+      padding: 0.5rem 1rem;
+      border: none; border-radius: 8px;
+      background: #4caf50; color: white;
+      cursor: pointer;
+    }
+    nav button.active { background: #2a7d2e; }
+    .container { padding: 1rem; }
+    .card {
+      background: white;
+      border-radius: 10px;
+      padding: 1rem; margin: 1rem 0;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    input, textarea {
+      width: 100%; margin: 0.3rem 0; padding: 0.5rem;
+      border: 1px solid #ccc; border-radius: 6px;
+    }
+    .progress {
+      height: 10px; background: #eee; border-radius: 5px; margin-top: 0.5rem;
+    }
+    .progress-bar {
+      height: 10px; background: #4caf50; border-radius: 5px;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState } = React;
+
+    function App() {
+      const [aba, setAba] = useState("doacoes");
+      const [user, setUser] = useState(null);
+
+      // Estado dos pedidos
+      const [doacoes, setDoacoes] = useState([]);
+      const [comunidade, setComunidade] = useState([]);
+
+      // Cadastro
+      const [email, setEmail] = useState("");
+      const [localizacao, setLocalizacao] = useState("");
+
+      const cadastrar = () => {
+        if(email && localizacao){
+          setUser({ email, localizacao });
+        } else {
+          alert("Preencha email e localização!");
+        }
+      };
+
+      // Funções de adicionar pedidos
+      const adicionarDoacao = (titulo, descricao, meta) => {
+        setDoacoes([...doacoes, { titulo, descricao, meta: Number(meta), recebido: 0 }]);
+      };
+      const doar = (index, valor) => {
+        const novo = [...doacoes];
+        novo[index].recebido += Number(valor);
+        setDoacoes(novo);
+      };
+
+      const adicionarServico = (titulo, descricao) => {
+        setComunidade([...comunidade, { titulo, descricao }]);
+      };
+
+      if(!user){
+        return (
+          <div className="container">
+            <h2>Cadastro</h2>
+            <input placeholder="Seu e-mail" value={email} onChange={e=>setEmail(e.target.value)}/>
+            <input placeholder="Sua localização" value={localizacao} onChange={e=>setLocalizacao(e.target.value)}/>
+            <button onClick={cadastrar}>Cadastrar</button>
+          </div>
+        );
+      }
+
+      return (
+        <div>
+          <header>
+            <h1>🌾 Ruraliza</h1>
+            <p>Bem-vindo(a), {user.email}</p>
+          </header>
+          <nav>
+            <button className={aba==="doacoes"?"active":""} onClick={()=>setAba("doacoes")}>Doações</button>
+            <button className={aba==="comunidade"?"active":""} onClick={()=>setAba("comunidade")}>Comunidade</button>
+          </nav>
+
+          <div className="container">
+            {aba==="doacoes" && (
+              <Doacoes doacoes={doacoes} adicionarDoacao={adicionarDoacao} doar={doar}/>
+            )}
+            {aba==="comunidade" && (
+              <Comunidade comunidade={comunidade} adicionarServico={adicionarServico}/>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    function Doacoes({ doacoes, adicionarDoacao, doar }) {
+      const [titulo, setTitulo] = useState("");
+      const [descricao, setDescricao] = useState("");
+      const [meta, setMeta] = useState("");
+
+      return (
+        <div>
+          <h2>Pedidos de Doação</h2>
+          <input placeholder="Título" value={titulo} onChange={e=>setTitulo(e.target.value)}/>
+          <textarea placeholder="Descrição" value={descricao} onChange={e=>setDescricao(e.target.value)}/>
+          <input type="number" placeholder="Meta (R$)" value={meta} onChange={e=>setMeta(e.target.value)}/>
+          <button onClick={()=>{adicionarDoacao(titulo, descricao, meta); setTitulo(""); setDescricao(""); setMeta("");}}>
+            Publicar pedido
+          </button>
+
+          {doacoes.map((d,i)=>(
+            <div key={i} className="card">
+              <h3>{d.titulo}</h3>
+              <p>{d.descricao}</p>
+              <p>Meta: R$ {d.meta} | Recebido: R$ {d.recebido}</p>
+              <div className="progress">
+                <div className="progress-bar" style={{width: (d.recebido/d.meta*100)+"%"}}></div>
+              </div>
+              <input type="number" placeholder="Valor da doação" onKeyDown={e=>{
+                if(e.key==="Enter") { doar(i,e.target.value); e.target.value=""; }
+              }}/>
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    function Comunidade({ comunidade, adicionarServico }) {
+      const [titulo, setTitulo] = useState("");
+      const [descricao, setDescricao] = useState("");
+
+      return (
+        <div>
+          <h2>Troca de Favores</h2>
+          <input placeholder="Título" value={titulo} onChange={e=>setTitulo(e.target.value)}/>
+          <textarea placeholder="Descrição" value={descricao} onChange={e=>setDescricao(e.target.value)}/>
+          <button onClick={()=>{adicionarServico(titulo, descricao); setTitulo(""); setDescricao("");}}>
+            Publicar pedido
+          </button>
+
+          {comunidade.map((c,i)=>(
+            <div key={i} className="card">
+              <h3>{c.titulo}</h3>
+              <p>{c.descricao}</p>
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+  </script>
+</body>
+</html>
